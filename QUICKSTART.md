@@ -11,7 +11,7 @@ npx -y -p github:naman10parikh/agentbench agentbench --task 1     # one benchmar
 
 The full benchmark (`agentbench`) runs 10 coding tasks, each with its starting files in a temporary folder, so your
 real code is never touched. It calls the Anthropic API and costs money; `.agentbench/runs.jsonl` records the tokens
-and the estimated cost of every call.
+and the estimated cost of each finished task call, but not of the judge calls.
 
 ## From a local clone
 
@@ -38,6 +38,5 @@ agentbench --verbose                   # detailed per-task output
 
 ## Where everything lives
 
-The harness-component → folder map and the full directory layout are in
-[`CLAUDE.md`](CLAUDE.md) ("Harness components") and [`AGENTS.md`](AGENTS.md). The full flag
+The full directory layout is in [`AGENTS.md`](AGENTS.md) ("Directory map"). The full flag
 reference, the 5 scoring dimensions, and the task list are in [`README.md`](README.md).

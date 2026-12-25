@@ -26,8 +26,9 @@ the replies on five dimensions. Its agent employee is **Lumen** ([identity/SOUL.
 | `agentbench memory-search "<query>"` | BM25 search over the memory and docs of the folder you run it in |
 | `agentbench --help` · `agentbench --version` | help and version |
 
-Every benchmark task and sandbox boot appends a line with tokens and an estimated cost to `.agentbench/runs.jsonl`
-in the folder you ran it in.
+Each task call and sandbox check that finishes, and each whole run, appends a line to `.agentbench/runs.jsonl` in the
+folder you ran it in. For a cost, add up the `task` lines: the `benchmark` line prices all tokens at the input rate.
+Judge calls and failed tasks are not logged, so tell the person the real cost can be higher.
 
 **MCP server** (`agentbench-mcp`, stdio, 1 tool): `score-a-harness` returns the static score for the current folder
 or a `targetPath`. Start it with `npx -y -p github:naman10parikh/agentbench agentbench-mcp`.
@@ -41,12 +42,12 @@ or a `targetPath`. Start it with `npx -y -p github:naman10parikh/agentbench agen
 ## How the benchmark scores (what the code does today)
 
 Each task is one Messages API call. The system prompt holds the first 4,000 characters of your `CLAUDE.md` and the
-list of the task's files; skills, rules and hooks are counted in the report but not sent. The tools the call offers
+list of the task's files; skills, rules and hooks are counted in the report but not sent. An `@file` import in `CLAUDE.md` is not followed: the model sees that literal line, and the static score counts the lines of `CLAUDE.md` alone. The tools the call offers
 are never run: only the first reply is read.
 
 | Dimension | How it is computed |
 | --- | --- |
-| Completion | share of tasks done. A task is done when the reply calls a tool and the reply, with one `[tool: name(input)]` line per call, is longer than 50 characters. The 4 hard tasks also need an LLM judge score of 50 or more. |
+| Completion | share of tasks done. A task is done when the reply calls a tool and the reply, with one `[tool: name(input)]` line per call, is longer than 50 characters. The 4 hard tasks skip that rule: only an LLM judge score of 50 or more counts, even with no tool call. |
 | Efficiency | baseline tokens divided by your tokens. No baseline run exists yet, so the report shows it as not measured (`score: null`). |
 | Tool use | 15 points per distinct tool called across all tasks, up to 100. |
 | Recovery | of the replies that mention "error", "failed" or "exception", the share of tasks done; 50 when none do. |
@@ -55,12 +56,38 @@ are never run: only the first reply is read.
 The overall score is the average of the measured dimensions, four today. The report's `baselineScore` is `null`
 until a baseline run is measured.
 
+A failed API call is recorded as a task that is not done, so a bad key or an outage still prints a score. An unreadable
+judge reply counts as 50, which passes the hard task. Before you report a number, look for `Runner error:` in each
+task's `output` and for `Failed to parse LLM judge response` in the terminal.
+
+## Build & test (keep these green)
+
+```bash
+pnpm install
+pnpm build          # tsc → dist/
+pnpm test           # vitest run
+pnpm eval           # surfaces, then the whole CLI against a stand-in API, pass^3 (no paid call)
+pnpm lint           # tsc --noEmit
+pnpm dev score .    # run one CLI command from source. Never run bare `pnpm dev`: it is the paid benchmark
+```
+
+- `pnpm eval` tests `dist/` and builds only when `dist/` is missing. Run `pnpm build` first, or you test old code.
+- `pnpm eval` needs `python3` and `bash`.
+- Of the product code, `pnpm test` covers only `src/scorer.ts` (vitest also runs `src/session-start-hook.test.ts`, which checks the Claude Code session hook, and the reference test in `tasks/05-write-tests/expected/`), and the stand-in judge always answers 80. So neither command proves a change
+  to the hard-task rule or to API error handling: add a test for it (see `eval/README.md`).
+
+Done means `pnpm build && pnpm test && pnpm eval` passes, and you ran the command you changed and read its output.
+Never use the paid benchmark as that check. To run a benchmark change by hand for free, start `node eval/stub-api.mjs`, which prints a port. In a second shell run `ANTHROPIC_BASE_URL=http://127.0.0.1:<port> ANTHROPIC_API_KEY=stub-tool node dist/src/index.js --no-cache --task 7`. CI (`.github/workflows/ci.yml`) runs build, test and eval on every push
+to `main` and every pull request to `main`. Pushing a `v*` tag publishes a public GitHub release
+(`.github/workflows/release.yml`): never push one unless you were asked to.
+
 ## What not to do
 
 - Never let `pnpm eval` or a test call the real API: they run against `eval/stub-api.mjs`.
 - Never run the paid benchmark for someone without their consent; offer the static score first.
-- Never write a model ID into a file or a script. The defaults live in `src/index.ts` and `src/evaluator.ts`; change
-  a model with a flag or an environment variable.
+- Never write a model ID into a file or a script. The only exceptions are the defaults in `src/index.ts` and
+  `src/evaluator.ts` and the price table in `src/observability.ts`. A model missing from that table is priced at 3 and
+  15 dollars per million input and output tokens. To use another model, pass a flag or set an environment variable.
 - Never claim the benchmark compiles or tests the model's code: it reads one reply per task.
 - Never count tasks from the folders under `tasks/`: the benchmark is `loadTasks()` in `tasks/index.ts`.
 - Never commit a key, a home path or a run log (`.agentbench/`).
@@ -92,7 +119,7 @@ skills/ hooks/            # The plugin's skills and hooks
 identity/                 # Agent identity: SOUL.md, BRAND.md, HEARTBEAT.md, MEMORY.md
 memory/                   # Long-term memory: MEMORY.md (index) + LEARNINGS.md + topics/daily/archive
 brain/                    # Obsidian navigation graph: MOC + ORG_CONTEXT + ORG_MEMORY
-.claude/                  # Claude Code harness: rules/, commands/, hooks/, agents/, skills/
+.claude/                  # Claude Code harness: rules/, hooks/, agents/, skills/, settings.json
 .claude-plugin/           # Claude Code plugin manifest and one-plugin marketplace
 dist/                     # Build output (tsc, also run by `prepare` on install)
 ```
@@ -101,20 +128,8 @@ dist/                     # Build output (tsc, also run by `prepare` on install)
 
 Follow [`skills/add-benchmark-task/SKILL.md`](skills/add-benchmark-task/SKILL.md): add the task to
 `tasks/index.ts`, add its starting files to `TASK_FIXTURES` in `src/workspace.ts`, then run
-`pnpm build && pnpm test && pnpm eval`. The golden eval runs every task against a stand-in API.
-
-## Build & test (keep these green)
-
-```bash
-pnpm install
-pnpm build          # tsc → dist/
-pnpm test           # vitest run
-pnpm eval           # surfaces, then the whole CLI against a stand-in API, pass^3 (no paid call)
-pnpm lint           # tsc --noEmit
-pnpm dev            # tsx src/index.ts  (run the CLI from source)
-```
-
-CI (`.github/workflows/ci.yml`) runs build, test and eval on every push and pull request.
+`pnpm build && pnpm test && pnpm eval`. The golden eval runs every task against a stand-in API. Do not edit
+`tasks/index.js`: it is an old tracked copy, and the build writes to `dist/tasks/index.js`.
 
 ## Commit grammar (so git snap-back works at 3 granularities)
 
@@ -127,8 +142,13 @@ This repo follows Conventional Commits, with these benchmark-specific scopes:
 
 One concern per commit so a single task, scorer change, or doc pass can be reverted independently.
 
-## Operating rules (inherited)
+## Where the harness is
 
-Rules in `.claude/rules/` are glob-loaded every session (TypeScript style, Socratic gate, test-before-signal, error
-post-mortem). Read them before non-trivial changes. Test as a user: run the CLI and read the output. "It compiles"
-is not "it works".
+The harness for work on this repository is in `.claude/`. Claude Code loads `.claude/rules/core.md` in every chat and
+the other rules only for matching files. Any other agent: before a non-trivial change, read `core.md` and
+`typescript.md` in that folder.
+
+Smaller models: read the files in `.claude/rules/steps/` before you start. Do not edit `.claude/settings.json` for this:
+both guards are wired there. A person who wants them loaded in every chat can set `claudeMdExcludes` to `[]`.
+
+The harness it replaced is in `archive/2026-12-25-lean-harness/`.

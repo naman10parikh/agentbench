@@ -19,7 +19,7 @@
   recovery and quality are heuristics over that reply, and efficiency is not measured (`null`) until a real
   baseline exists.
 - **One reply per task:** one Messages API call with five tool definitions; the tools are never run. The four
-  hard tasks also need an LLM judge score of 50 or more (`src/evaluator.ts`).
+  hard tasks are decided by the LLM judge alone: a score of 50 or more is done (`src/runner.ts`, `src/evaluator.ts`).
 - **Baseline cache:** keyed by `sha256(task_suite_version + model_version)` (`src/cache.ts`), but it holds
   placeholder results today, and the reported baseline score is `null` (not measured).
 
@@ -38,7 +38,7 @@
 ## What NOT to Do
 
 - Don't let `pnpm eval` call the real API: it runs against `eval/stub-api.mjs`.
-- Don't change the `test` script in a way that breaks the CI `pnpm exec vitest run` invocation.
+- Don't turn the `test` script into watch mode: it must stay `vitest run`, because CI calls `pnpm test`.
 - Don't let AGENTS.md drift back to the generic WikiMem schema (sha `627eebad`) — it must describe
   this repo's scorer CLI. The generic template is preserved as `AGENTS.md.example`.
 

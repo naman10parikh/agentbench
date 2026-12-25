@@ -112,7 +112,8 @@ agentbench --task 1                    # one task, the cheapest check
 agentbench --json                      # all 10 tasks, as JSON
 ```
 
-Every benchmark call writes its tokens and estimated cost to `.agentbench/runs.jsonl` in the folder you ran it in.
+Each finished task call writes its tokens and estimated cost to `.agentbench/runs.jsonl` in the folder you ran it in.
+Judge calls and failed tasks are not logged, so the real cost can be higher.
 
 ## How it works
 
@@ -144,9 +145,13 @@ Each task gets a temporary folder with its starting files, and your own code is 
 are never run, so the benchmark reads only the model's first reply. Skills, rules and hooks are counted in the report
 but not sent to the model.
 
+An `@file` import in `CLAUDE.md` is not followed. If your `CLAUDE.md` only imports `AGENTS.md`, the static score counts
+just the lines of `CLAUDE.md`, and the benchmark runs without your real instructions. To benchmark them, run
+`agentbench --compare AGENTS.md`. Only the first 4,000 characters are sent.
+
 | Dimension | How the code scores it |
 | --- | --- |
-| Completion | share of tasks done. A task is done when the reply calls a tool and the reply, with one `[tool: name(input)]` line per call, is longer than 50 characters. A hard task also needs a judge score of 50 or more. |
+| Completion | share of tasks done. A task is done when the reply calls a tool and the reply, with one `[tool: name(input)]` line per call, is longer than 50 characters. A hard task skips that rule: only a judge score of 50 or more counts. |
 | Efficiency | baseline tokens divided by your tokens. No baseline run exists yet, so the report shows efficiency as not measured, with no score. |
 | Tool use | 15 points per distinct tool called across all tasks, up to 100. |
 | Recovery | of the replies that mention "error", "failed" or "exception", the share of tasks done; 50 when none do. |

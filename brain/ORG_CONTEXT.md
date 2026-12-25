@@ -17,11 +17,10 @@ benchmarks a Claude Code setup and returns a score out of 100. Its core thesis i
 moves agent performance, so the benchmark holds the model constant and measures the scaffold:
 same model, different harness, 42% vs 78%.
 
-It works by detecting a target harness (`src/harness-detector.ts`), running 8 graded coding tasks
-(`tasks/01-fix-typo` … `tasks/08-security-audit`) in isolated temp workspaces so the user's real
-code is never touched, then scoring the output across five dimensions — completion, efficiency,
-tool use, recovery, and quality — via automated checks plus an LLM-as-judge (`src/evaluator.ts`,
-Haiku). The first run caches a bare-defaults baseline so later runs report a delta.
+It works by detecting a target harness (`src/harness-detector.ts`), then sending the 10 tasks in `tasks/index.ts` to the
+Messages API, one call per task. The user's real code is never touched, and the model's tool calls are never run. The
+first reply is scored on five dimensions: completion, efficiency, tool use, recovery and quality. The 4 hard tasks also
+go to an LLM judge (`src/evaluator.ts`). No baseline run exists yet, so efficiency and the baseline show as not measured.
 
 This repo is itself an agent-native harness forged from Energy (CP103): Energy is the control
 center and agentbench is a self-contained flavor that carries the same formula (identity / memory
