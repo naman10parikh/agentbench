@@ -34,7 +34,7 @@ The benchmark starts in [src/runner.ts](../src/runner.ts). [src/harness-detector
 6. A task counts as done when the reply calls a tool and is longer than 50 characters. A hard task goes to the judge in [src/evaluator.ts](../src/evaluator.ts) and counts as done at a grade of 50 or more.
 7. [src/observability.ts](../src/observability.ts) appends the task's tokens and estimated cost to `.agentbench/runs.jsonl`. The temporary folder is then deleted.
 8. [src/scorer.ts](../src/scorer.ts) scores completion, efficiency, tool use, recovery and quality, each out of 100. Efficiency has no baseline run to compare with yet, so it shows as not measured, with no score. The overall score is the average of the other four.
-9. [src/reporter.ts](../src/reporter.ts) prints a scorecard, or JSON with `--json`. It saves the full report as `.agentbench/report-<date>.json`.
+9. [src/reporter.ts](../src/reporter.ts) prints a scorecard, or JSON with `--json`. It saves the full report as `.agentbench/report-<date>.json`. A second run on the same day is saved as `report-<date>-2.json`, and so on.
 
 ## Extending it
 

@@ -16,8 +16,8 @@ s/CHAIRMAN/MAINTAINER/g
 s/Naman's/the user's/g
 s/Naman/the user/g
 s#energy-taupe\.vercel\.app#your-app.example.com#g
-s#/Users/[^/]*/energy#$PROJECT_ROOT#g
-s#/Users/[^/]*#$HOME#g
+s#/Users/[^/[:space:]"'`\\;,:)&|]*/energy#$PROJECT_ROOT#g
+s#/Users/[^/[:space:]"'`\\;,:)&|]*#$HOME#g
 s/the_complete_story\.md/VISION.md/g
 s/the_complete_story/the vision doc/g
 s/complete_story/vision/g

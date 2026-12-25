@@ -3,7 +3,7 @@
  * .claude/settings.json and .claude/settings.local.json) and scores it out of 100 with no API call.
  * Used by `agentbench score` and by the MCP tool `score-a-harness`.
  */
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import fg from "fast-glob";
 import { countHooks } from "./harness-detector.js";
@@ -34,6 +34,10 @@ export interface HarnessScore {
 
 export async function scoreHarness(targetPath?: string): Promise<HarnessScore> {
   const cwd = targetPath ? resolve(targetPath) : process.cwd();
+  // A mistyped path would score 0, and saving the report would create it.
+  if (!statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new Error(`Harness folder not found: ${cwd}`);
+  }
 
   // --- Detect harness structure ---
   const claudeMdPath = join(cwd, "CLAUDE.md");
