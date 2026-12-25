@@ -134,6 +134,8 @@ rl.on("line", (line) => {
   if (!trimmed) return;
   try {
     const req = JSON.parse(trimmed) as McpRequest;
+    // A notification has no id and never gets a reply. Reading the id here also sends a null line to the catch below.
+    if (req.id === undefined) return;
     void handleRequest(req);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

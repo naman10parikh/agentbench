@@ -5,6 +5,11 @@ import type { HarnessConfig } from "./types.js";
 export async function detectHarness(
   comparePath?: string,
 ): Promise<HarnessConfig> {
+  // Stop before any paid call: a mistyped path would benchmark an empty harness.
+  if (comparePath !== undefined && !existsSync(comparePath)) {
+    throw new Error(`Compare file not found: ${comparePath}`);
+  }
+
   const cwd = process.cwd();
   const claudeMdPath = comparePath ?? `${cwd}/CLAUDE.md`;
 
@@ -12,7 +17,8 @@ export async function detectHarness(
   let claudeMdLines = 0;
   if (hasClaudeMd) {
     const content = readFileSync(claudeMdPath, "utf-8");
-    claudeMdLines = content.split("\n").length;
+    // The newline that ends the last line does not start another one.
+    claudeMdLines = content.replace(/\n$/, "").split("\n").length;
   }
 
   const hasSettingsJson =

@@ -60,6 +60,7 @@ program
       // Loaded only here: the E2B SDK needs a recent Node, and every other command must run on Node 18.
       const { sandboxRun } = await import("./sandbox.js");
       const result = await sandboxRun(opts.task);
+      if (!result.passed) process.exitCode = 1;
       if (opts.json) {
         console.log(JSON.stringify(result, null, 2));
         return;

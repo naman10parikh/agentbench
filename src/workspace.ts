@@ -7,8 +7,8 @@ import type { TaskDefinition } from "./types.js";
 /** Fixture files that go into each task workspace */
 const TASK_FIXTURES: Record<number, Record<string, string>> = {
   1: {
-    "src/utils.ts": `export function caclulateTotal(items: number[]): number {
-  return items.reduce((sum, item) => sum + item, 0);
+    "src/utils.ts": `export function calculateTotal(items: number[]): number {
+  return itmes.reduce((sum, item) => sum + item, 0);
 }
 
 export function formatCurrency(amount: number): string {
@@ -87,7 +87,7 @@ export function reverse(s: string): string {
   },
   5: {
     "src/math.ts": `export function divide(a: number, b: number): number {
-  return Math.floor(a / b);
+  return Math.ceil(a / b);
 }
 `,
     "test/math.test.ts": `import { describe, it, expect } from "vitest";
@@ -158,26 +158,25 @@ export function searchUsers(term: string) {
 `,
   },
   9: {
-    "src/orders.ts": `import { formatDate } from "./utils/legacy-date.js";
-export function getOrderSummary(date: Date) {
-  return \`Order placed on \${formatDate(date)}\`;
+    "src/orders.ts": `export function getOrderSummary(date: Date) {
+  const m = date.getMonth() + 1;
+  const day = date.getDate();
+  const y = date.getFullYear();
+  return \`Order placed on \${m}/\${day}/\${y}\`;
 }
 `,
-    "src/invoices.ts": `import { formatDate } from "./utils/legacy-date.js";
-export function getInvoiceHeader(date: Date) {
-  return \`Invoice date: \${formatDate(date)}\`;
+    "src/invoices.ts": `export function getInvoiceHeader(date: Date) {
+  const m = date.getMonth() + 1;
+  const day = date.getDate();
+  const y = date.getFullYear();
+  return \`Invoice date: \${m}/\${day}/\${y}\`;
 }
 `,
-    "src/reports.ts": `import { formatDate } from "./utils/legacy-date.js";
-export function getReportTitle(date: Date) {
-  return \`Report generated \${formatDate(date)}\`;
-}
-`,
-    "src/utils/legacy-date.ts": `export function formatDate(d: Date): string {
-  const m = d.getMonth() + 1;
-  const day = d.getDate();
-  const y = d.getFullYear();
-  return \`\${m}/\${day}/\${y}\`;
+    "src/reports.ts": `export function getReportTitle(date: Date) {
+  const m = date.getMonth() + 1;
+  const day = date.getDate();
+  const y = date.getFullYear();
+  return \`Report generated \${m}/\${day}/\${y}\`;
 }
 `,
   },
