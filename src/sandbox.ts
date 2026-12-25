@@ -17,7 +17,7 @@
  * Exposed on the CLI as `agentbench sandbox-run [--task N]`.
  */
 
-import { Sandbox } from "@e2b/sdk";
+import { CommandExitError, Sandbox } from "@e2b/sdk";
 import { loadTasks } from "../tasks/index.js";
 import { logRun } from "./observability.js";
 import { taskFixtures } from "./workspace.js";
@@ -64,9 +64,13 @@ export async function runTaskInSandbox(
     }
 
     // Run the verification command from inside the workspace dir.
-    const exec = await sandbox.commands.run(`cd ${base} && ${verifyCommand}`, {
-      timeoutMs: 60_000,
-    });
+    // The SDK throws on a non-zero exit; that is a failed check to report and log, not a crash.
+    const exec = await sandbox.commands
+      .run(`cd ${base} && ${verifyCommand}`, { timeoutMs: 60_000 })
+      .catch((err: unknown) => {
+        if (err instanceof CommandExitError) return err;
+        throw err;
+      });
 
     const result: SandboxRunResult = {
       taskId: task.id,

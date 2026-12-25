@@ -40,7 +40,9 @@ Respond with ONLY a JSON object:
     response.content[0].type === "text" ? response.content[0].text : "";
 
   try {
-    const parsed = JSON.parse(text) as {
+    // The judge may wrap its JSON in a code fence or a sentence: read only the object.
+    const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+    const parsed = JSON.parse(json) as {
       score: number;
       reasoning: string;
     };

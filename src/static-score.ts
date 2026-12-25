@@ -40,7 +40,8 @@ export async function scoreHarness(targetPath?: string): Promise<HarnessScore> {
   const hasClaudeMd = existsSync(claudeMdPath);
   let claudeMdLines = 0;
   if (hasClaudeMd) {
-    claudeMdLines = readFileSync(claudeMdPath, "utf-8").split("\n").length;
+    // The newline that ends the last line does not start another one.
+    claudeMdLines = readFileSync(claudeMdPath, "utf-8").replace(/\n$/, "").split("\n").length;
   }
 
   const hasSettingsJson =

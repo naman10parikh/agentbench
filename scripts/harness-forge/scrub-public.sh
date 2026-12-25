@@ -39,6 +39,10 @@ PAT='chairman|Chairman|CHAIRMAN|\bNaman\b|energy-taupe|/Users/[^/]+/|the_complet
 HITS=$(grep -rIl -E "$PAT" "$D/.claude" "$D/memory" "$D/identity" "$D/brain" "$D/CLAUDE.md" "$D/AGENTS.md" "$D/CONTEXT.md" "$D/QUICKSTART.md" 2>/dev/null || true)
 N=$(printf '%s\n' "$HITS" | grep -c . || true)
 echo "  files with residual sensitive tokens: $N"
-[ "$N" != "0" ] && printf '%s\n' "$HITS" | sed "s|$D/|    |"
+if [ "$N" != "0" ]; then
+  printf '%s\n' "$HITS" | sed "s|$D/|    |"
+  echo "=== scrub-public FAILED: clean the files above before publishing ==="
+  exit 1
+fi
 echo "=== scrub-public done ==="
 exit 0
