@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { Command } from "commander";
+import { Command, InvalidArgumentError } from "commander";
 import { runBenchmark } from "./runner.js";
 import { printScorecard, printJson, writeReport } from "./reporter.js";
 import { searchRepo } from "./memory-index.js";
@@ -8,6 +8,14 @@ import { runsLogPath } from "./observability.js";
 import { scoreHarness } from "./static-score.js";
 
 const program = new Command();
+
+/** Option parser: parseInt alone would read "1,2" as 1 and "abc" as NaN. */
+function positiveInt(value: string): number {
+  if (!/^\d+$/.test(value) || Number(value) < 1) {
+    throw new InvalidArgumentError("Give one whole number, 1 or more.");
+  }
+  return Number(value);
+}
 
 program
   .name("agentbench")
@@ -25,7 +33,7 @@ program
   .description(
     "Search agentbench's own memory/brain/identity corpus (BM25-ranked).",
   )
-  .option("--limit <n>", "Max results", (v) => parseInt(v, 10), 5)
+  .option("--limit <n>", "Max results", positiveInt, 5)
   .option("--json", "Output results as JSON", false)
   .action((queryParts: string[], opts: { limit: number; json: boolean }) => {
     const query = queryParts.join(" ");
@@ -53,7 +61,7 @@ program
 program
   .command("sandbox-run")
   .description("Run a benchmark task's verification inside an isolated E2B sandbox.")
-  .option("--task <number>", "Task number to run (default: 1)", (v) => parseInt(v, 10))
+  .option("--task <number>", "Task number to run (default: 1)", positiveInt)
   .option("--json", "Output result as JSON", false)
   .action(async (opts: { task?: number; json: boolean }) => {
     try {
@@ -107,7 +115,7 @@ program
 program
   .command("benchmark", { isDefault: true })
   .description("Run the full harness benchmark (default).")
-  .option("--task <number>", "Run a single task by number (1-10)", parseInt)
+  .option("--task <number>", "Run a single task by number (1-10)", positiveInt)
   .option("--json", "Output results as JSON", false)
   .option("--compare <path>", "Compare against another CLAUDE.md")
   .option("--no-cache", "Ignore cached baseline, re-run from scratch")

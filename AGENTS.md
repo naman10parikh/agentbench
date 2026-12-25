@@ -56,7 +56,8 @@ are never run: only the first reply is read.
 The overall score is the average of the measured dimensions, four today. The report's `baselineScore` is `null`
 until a baseline run is measured.
 
-A failed API call is recorded as a task that is not done, so a bad key or an outage still prints a score. An unreadable
+A failed API call is recorded as a task that is not done, with a warning in the terminal. When every task fails that way
+(a bad key, a wrong model, no network), the run stops with the error and exit code 1 and prints no score. An unreadable
 judge reply counts as 50, which passes the hard task. Before you report a number, look for `Runner error:` in each
 task's `output` and for `Failed to parse LLM judge response` in the terminal.
 
