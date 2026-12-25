@@ -12,11 +12,9 @@ related: ["[[MOC - agentbench]]", "[[AGENTS]]", "[[ORG_MEMORY]]"]
 
 The eval surface for agentbench. Read the canonical file at [`../eval/README.md`](../eval/README.md).
 
-agentbench *is* an eval harness, so its evaluation surface is the product itself: the benchmark
-tasks live in `../tasks/` (8 graded coding tasks, each with `workspace/` + `expected/`), the
-evaluator in `../src/evaluator.ts` (LLM-as-judge via Haiku + diff vs `expected/`), and the scorer
-in `../src/scorer.ts` (task results → score out of 100). The `eval/` directory exists only so the
-inherited harness formula is complete; the real eval lives one level up.
+There are two evals. The product benchmarks a harness: 10 tasks in `../tasks/index.ts`, an LLM judge for the 4 hard ones
+in `../src/evaluator.ts`, and the scorer in `../src/scorer.ts`. The `eval/` folder tests agentbench itself: the built
+command line and MCP server run against a stand-in API, with no paid call. Run it with `pnpm build && pnpm eval`.
 
 ## Related Notes
 

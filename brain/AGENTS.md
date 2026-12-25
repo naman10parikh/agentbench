@@ -14,8 +14,8 @@ This repo's agent-orchestration conventions. Read the canonical file at [`../AGE
 
 It covers: the full real directory map (`src/` scorer CLI, `tasks/` benchmark, `eval/` pointer,
 `identity/` `memory/` `brain/` `skills/` `hooks/` `scripts/` `.claude/` `dist/`), the most common
-agent task (add a `tasks/NN-task-name/` with `task.json` + `workspace/` + `expected/`, register in
-`tasks/index.ts`), the build/test commands (CI uses `pnpm exec vitest run`), and the commit grammar.
+agent task (add a task to `tasks/index.ts` and its starting files to `src/workspace.ts`), the build, test and eval
+commands (`pnpm build && pnpm test && pnpm eval`), and the commit grammar.
 The generic WikiMem wiki-schema that previously occupied AGENTS.md is preserved as `AGENTS.md.example`.
 
 ## Related Notes

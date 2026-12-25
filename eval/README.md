@@ -17,5 +17,17 @@ only for a tool call with a reply over 50 characters; both models follow the env
 agent scores a harness through the MCP server; memory search finds a learned rule. The report and the scorecard show
 efficiency and the baseline as not measured, never as a made-up 50.
 
+## What they do not cover
+
+- **A low judge score.** The stand-in judge always answers 80, so no test fails if the hard-task rule in `src/runner.ts`
+  changes.
+- **API failures.** No test sends an HTTP error or an unreadable judge reply.
+- **Real agents.** No test checks whether a real model follows `AGENTS.md`. That costs money, so a person must agree first.
+
+To cover one of the first two, add an answer mode to `stub-api.mjs`, picked by the API key, and a golden task with the
+`ok` and `bad` helpers in `golden.sh`.
+
+`pnpm eval` tests `dist/` and builds only when `dist/` is missing, so run `pnpm build` first.
+
 Results go to `.agentbench/eval-golden.json` (gitignored). `scripts/improve.mjs` compares its time with
 [`baseline.json`](baseline.json) once that file exists.

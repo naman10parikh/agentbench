@@ -24,7 +24,8 @@ same files into an E2B microVM. The folders `tasks/NN-*/` are older reference ma
    ```
 5. **Optional, with an E2B key:** `node dist/src/index.js sandbox-run --task <id>` boots a microVM with the new
    task's files.
-6. **Update the docs** that count tasks: the README task table and `identity/SOUL.md`.
+6. **Update the docs** that count tasks: the README task table. `identity/SOUL.md` counts them too, but a person edits
+   that file: say in your reply that it needs the new count.
 
 ## Output
 

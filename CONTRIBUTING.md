@@ -10,13 +10,7 @@ Open an issue with: what you expected, what happened, your Node.js version, and 
 
 ### Add Benchmark Tasks
 
-The most impactful contribution. Each task lives in `tasks/NN-task-name/` with:
-
-- `task.json` — description, expected behavior, scoring rubric
-- `workspace/` — initial repo state the agent operates on
-- `expected/` — reference solution for automated comparison
-
-See existing tasks for the format.
+The most impactful contribution. Add the task to `tasks/index.ts` and its starting files to `TASK_FIXTURES` in `src/workspace.ts`. The steps are in `skills/add-benchmark-task/SKILL.md`. The code does not read the `tasks/NN-<name>/` folders.
 
 ### Improve Scoring
 
@@ -27,7 +21,7 @@ The scorer (`src/scorer.ts`) can always be more accurate. If you find a case whe
 1. Fork the repo
 2. Create a branch (`git checkout -b my-fix`)
 3. Make changes
-4. Run tests (`pnpm test`)
+4. Run `pnpm build && pnpm test && pnpm eval`
 5. Open a PR
 
 ## Code Style

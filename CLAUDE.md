@@ -8,14 +8,13 @@ Code.
 ## What loads when you open this repository
 
 - **Hooks** (`.claude/settings.json`): `SessionStart` runs `.claude/hooks/session-start-context.sh`, which prints the
-  session context for this repository; `PreToolUse` on Bash runs `.claude/hooks/block-dangerous-commands.cjs`, and on Read, Edit, Write
-  and Bash runs `.claude/hooks/protect-secrets.cjs`, which keeps `.env` files and keys out of the session.
-- **Sub-agents** (`.claude/agents/`): `bench-runner` and `task-author` are agentbench's own; the other seven
-  (`architect`, `code-reviewer`, `test-writer` and the rest) are general reviewers for work on this codebase.
+  session context for this repository; `PreToolUse` on Bash runs `.claude/hooks/block-dangerous-commands.cjs`, and on Read, Edit, Write,
+  Bash, Grep and NotebookEdit runs `.claude/hooks/protect-secrets.cjs`, which keeps `.env` files and keys out of the session.
+- **Sub-agents** (`.claude/agents/`): `bench-runner` and `task-author` are agentbench's own; the other two
+  (`performance-analyzer` and `security-reviewer`) are general reviewers for work on this codebase.
 - **MCP** (`.mcp.json`): only agentbench's own server, `agentbench-mcp`. The inherited development servers (GitHub,
-  Context7, a file-backed memory and an Obsidian vault over `brain/`) need a token or a relative path, so they live in
+  Context7 and an Obsidian vault over `brain/`) need a token or a relative path, so they live in
   `.mcp.dev.json`. Load them with `claude --mcp-config .mcp.dev.json`.
-- **Rules** (`.claude/rules/`) are glob-loaded every session.
 
 ## The plugin
 
@@ -24,9 +23,6 @@ skills in `skills/`, the two sub-agents, the MCP server and the harness-change h
 reminds the agent that a harness edit can be measured with the free static score. Check it with
 `claude plugin validate .` before you change any of those files.
 
-## Working here
+## Pushing
 
-- Never run the real benchmark to test a change: it costs money. `pnpm eval` runs the whole CLI against a stand-in.
-- Follow the commit grammar in `AGENTS.md` (`feat(task):`, `feat(scorer):` and the rest).
-- Act, then test as a user: `pnpm build && pnpm test && pnpm eval`, then the command you changed.
-- When you fix an error, add it to `memory/LEARNINGS.md` as what broke, the root cause, and the rule.
+Push a branch and open a pull request (`CONTRIBUTING.md`), not a direct push to `main`.

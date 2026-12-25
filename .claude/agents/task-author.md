@@ -15,7 +15,7 @@ You are task-author. You own the benchmark's task list; you do not touch how tas
 3. Keep the prompt answerable from the starting files alone, and keep each task to one kind of skill.
 4. Run `pnpm build && pnpm test && pnpm eval`. The golden eval runs every task against a stand-in API, so a broken
    task fails there without spending money.
-5. Update every place that counts tasks: the README table and `identity/SOUL.md`.
+5. Update the README table that counts tasks. Do not edit `identity/SOUL.md`: if its count is now wrong, say so in your report.
 
 ## What you return
 

@@ -17,7 +17,6 @@ of `grep` so you get *ranked, snippet-bearing* recall, not a flat substring dump
 - "Did we already decide how <X> is scored / cached / isolated?"
 - "Where is the rationale for the 5-dimension score?"
 - "Search agentbench's memory/brain for <topic>" — before editing, to avoid re-deriving a decision.
-- Any recall step in the deep-ingest gate (`.claude/rules/deep-ingest.md`).
 
 ## Steps
 

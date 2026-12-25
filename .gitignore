@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 dist/
 .agentbench/
 *.tsbuildinfo
@@ -15,6 +15,7 @@ dist/
 .claude/worktrees/
 .claude/backups/
 .claude/scheduled_tasks.lock
+.claude/handoff.md
 .claude/vp-signals/*.done
 .claude/vp-signals/*.needs-qa
 .claude/vp-signals/*.migrating
