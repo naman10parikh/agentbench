@@ -70,10 +70,17 @@ function buildProgressBar(percent: number, width: number): string {
 export function writeReport(report: BenchmarkReport): string {
   const dir = join(process.cwd(), ".agentbench");
   mkdirSync(dir, { recursive: true });
-  const filename = `report-${report.timestamp.slice(0, 10)}.json`;
-  const filepath = join(dir, filename);
-  writeFileSync(filepath, JSON.stringify(report, null, 2));
-  return `.agentbench/${filename}`;
+  const day = report.timestamp.slice(0, 10);
+  // Each run costs money: a later run on the same day gets its own file and never replaces an earlier report.
+  for (let n = 1; ; n++) {
+    const filename = n === 1 ? `report-${day}.json` : `report-${day}-${n}.json`;
+    try {
+      writeFileSync(join(dir, filename), JSON.stringify(report, null, 2), { flag: "wx" });
+      return `.agentbench/${filename}`;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+    }
+  }
 }
 
 export function printJson(report: BenchmarkReport): void {

@@ -12,6 +12,7 @@
  * In .claude-plugin/manifest.json this file is registered under `mcp_servers`.
  */
 
+import { statSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { scoreHarness } from "./static-score.js";
 
@@ -99,6 +100,10 @@ async function handleRequest(req: McpRequest): Promise<void> {
     try {
       const targetPath =
         typeof args.targetPath === "string" ? args.targetPath : undefined;
+      // A mistyped path would score 0 and create that folder.
+      if (targetPath && !statSync(targetPath, { throwIfNoEntry: false })?.isDirectory()) {
+        throw new Error(`Not a folder: ${targetPath}`);
+      }
       const result = await scoreHarness(targetPath);
 
       const summary =

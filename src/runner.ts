@@ -52,13 +52,14 @@ export async function runBenchmark(
   const results: TaskResult[] = [];
   for (const task of tasks) {
     if (options.verbose) {
-      console.log(`Running task ${task.id}: ${task.name}...`);
+      // Progress goes to stderr: with --json, stdout holds only the report.
+      console.error(`Running task ${task.id}: ${task.name}...`);
     }
     const result = await runSingleTask(task, options);
     results.push(result);
     if (options.verbose) {
       const status = result.completed ? "PASS" : "FAIL";
-      console.log(
+      console.error(
         `  ${status} — ${result.tokensUsed} tokens, ${result.toolsUsed.length} tools, ${result.durationMs}ms`,
       );
     }
@@ -143,7 +144,12 @@ async function runSingleTask(
     // For hard tasks, use LLM-as-judge for better evaluation
     let qualityScore = 0;
     if (task.difficulty === "hard") {
-      qualityScore = await evaluateWithLlm(task, output, options.judgeModel);
+      // The judge grades the whole reply: the code is in the tool inputs, which the report's output cuts short.
+      qualityScore = await evaluateWithLlm(
+        task,
+        extractTextOutput(response, Infinity),
+        options.judgeModel,
+      );
       completed = qualityScore >= 50;
     }
 
@@ -323,14 +329,17 @@ function extractToolsUsed(response: Anthropic.Messages.Message): string[] {
   return [...tools];
 }
 
-function extractTextOutput(response: Anthropic.Messages.Message): string {
+function extractTextOutput(
+  response: Anthropic.Messages.Message,
+  maxInputChars = 200,
+): string {
   const parts: string[] = [];
   for (const block of response.content) {
     if (block.type === "text") {
       parts.push(block.text);
     } else if (block.type === "tool_use") {
       parts.push(
-        `[tool: ${block.name}(${JSON.stringify(block.input).slice(0, 200)})]`,
+        `[tool: ${block.name}(${JSON.stringify(block.input).slice(0, maxInputChars)})]`,
       );
     }
   }

@@ -39,16 +39,10 @@ Respond with ONLY a JSON object:
   const text =
     response.content[0].type === "text" ? response.content[0].text : "";
 
-  try {
-    // The judge may wrap its JSON in a code fence or a sentence: read only the object.
-    const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
-    const parsed = JSON.parse(json) as {
-      score: number;
-      reasoning: string;
-    };
-    return parsed.score;
-  } catch {
-    console.warn(`[evaluator] Failed to parse LLM judge response: ${text}`);
-    return 50; // Default to middle score on parse failure
-  }
+  // The judge may add a code fence, a sentence with braces, or be cut off mid-reasoning: read only the score.
+  const match = text.match(/"score"\s*:\s*"?(-?\d+(?:\.\d+)?)/);
+  if (match) return Number(match[1]);
+
+  console.warn(`[evaluator] Failed to parse LLM judge response: ${text}`);
+  return 50; // Default to middle score on parse failure
 }

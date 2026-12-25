@@ -86,7 +86,10 @@ program
   .description("Score a harness out of 100 from its files alone (CLAUDE.md, skills, rules, hooks). No API call.")
   .option("--json", "Output the score as JSON", false)
   .action(async (path: string | undefined, opts: { json: boolean }) => {
-    const result = await scoreHarness(path);
+    const result = await scoreHarness(path).catch((err: unknown) => {
+      console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+      process.exit(1);
+    });
     if (opts.json) {
       console.log(JSON.stringify(result, null, 2));
       return;
