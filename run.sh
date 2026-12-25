@@ -12,16 +12,7 @@ CYAN='\033[0;36m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-echo -e "${CYAN}${BOLD}agentbench${NC} — Lighthouse for AI coding harnesses"
-echo ""
-
-# Check prerequisites
-if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
-  echo -e "${RED}Error: ANTHROPIC_API_KEY is not set${NC}"
-  echo "  export ANTHROPIC_API_KEY=your-key-here"
-  exit 1
-fi
-
+# Check prerequisites. No API key is needed: this script only compares local folders.
 if ! command -v node &> /dev/null; then
   echo -e "${RED}Error: Node.js is required (v18+)${NC}"
   exit 1
@@ -69,6 +60,14 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# With --json, only the JSON goes to standard output (kept as 3). All other text goes to standard error.
+if [ "$JSON_OUTPUT" = true ]; then
+  exec 3>&1 1>&2
+fi
+
+echo -e "${CYAN}${BOLD}agentbench${NC} — Lighthouse for AI coding harnesses"
+echo ""
+
 # Install deps if needed
 if [ ! -d "$SCRIPT_DIR/node_modules" ]; then
   echo -e "${YELLOW}Installing dependencies...${NC}"
@@ -86,7 +85,7 @@ TASK_DIRS=()
 for dir in "$TASKS_DIR"/*/; do
   if [ -f "$dir/task.json" ]; then
     task_num=$(basename "$dir" | grep -o '^[0-9]*')
-    if [ -n "$TASK_FILTER" ] && [ "$task_num" != "$TASK_FILTER" ]; then
+    if [ -n "$TASK_FILTER" ] && [ "${task_num#0}" != "${TASK_FILTER#0}" ]; then
       continue
     fi
     TASK_DIRS+=("$dir")
@@ -107,6 +106,7 @@ echo ""
 
 # Run each task
 PASSED=0
+READY=""
 FAILED=0
 TOTAL=${#TASK_DIRS[@]}
 
@@ -157,11 +157,13 @@ for dir in "${TASK_DIRS[@]}"; do
   if [ "$VERBOSE" = true ]; then
     echo "    Workspace: $WORK_DIR"
     echo "    Files: $file_count"
-    diff_lines=$(diff -r "$dir/workspace" "$dir/expected" 2>/dev/null | wc -l | tr -d ' ')
+    # diff returns 1 when the folders differ, which pipefail would turn into an exit
+    diff_lines=$({ diff -r "$dir/workspace" "$dir/expected" 2>/dev/null || true; } | wc -l | tr -d ' ')
     echo "    Diff lines: $diff_lines"
   fi
 
   PASSED=$((PASSED + 1))
+  READY="$READY$task_name "
 
   # Cleanup
   rm -rf "$WORK_DIR"
@@ -172,8 +174,18 @@ echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━�
 echo -e "${BOLD}  Tasks ready: ${GREEN}$PASSED${NC}${BOLD} / $TOTAL${NC}"
 echo ""
 
+if [ "$JSON_OUTPUT" = true ]; then
+  READY="$READY" node -e '
+    const ready = process.env.READY.split(" ");
+    const names = process.argv.slice(1).map((dir) => require("path").basename(dir));
+    const tasks = names.map((name) => ({ name, ready: ready.includes(name) }));
+    console.log(JSON.stringify({ ready: tasks.filter((t) => t.ready).length, total: tasks.length, tasks }, null, 2));
+  ' "${TASK_DIRS[@]}" >&3
+fi
+
 if [ "$PASSED" -eq "$TOTAL" ]; then
-  echo -e "  ${GREEN}All tasks validated.${NC} Run with Claude API:"
+  echo -e "  ${GREEN}All $TOTAL reference folder(s) checked.${NC} The benchmark does not read them: its tasks are in tasks/index.ts."
+  echo "  To run the benchmark (it needs ANTHROPIC_API_KEY and costs money):"
   echo ""
   echo -e "  ${CYAN}npx tsx src/index.ts${NC}"
   echo -e "  ${CYAN}npx tsx src/index.ts --task 1 --verbose${NC}"

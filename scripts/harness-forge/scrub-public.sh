@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scrub-public — genericize an extracted harness repo's inherited layer for PUBLIC open-source.
-# Strips energy-internal references (chairman/Naman/prod URLs/personal paths/vision-doc/customer names)
+# Strips energy-internal references (chairman/Naman/prod URLs/personal paths/vision-doc)
 # from .claude/, CLAUDE.md, memory/, identity/, brain/, AGENTS.md. Keeps generic methodology + "Energy" brand.
 # CP103 chairman-approved (2026-05-25). Portable to macOS bash 3.2 (no mapfile).
 set -uo pipefail
@@ -35,7 +35,9 @@ rm -f "$SEDP"
 echo "  scrub applied."
 
 echo "=== VERIFY (residual sensitive tokens — want 0) ==="
-PAT='chairman|Chairman|CHAIRMAN|\bNaman\b|energy-taupe|/Users/[^/]+/|the_complete_story|CHAIRMAN-CHECKLIST'
+echo "  NOT CHECKED: customer names. This script has no list of them. Look for them by hand before publishing."
+# The two names match in any case. The path stays case-sensitive, so an API route such as /users/1/ is not reported.
+PAT='[Cc][Hh][Aa][Ii][Rr][Mm][Aa][Nn]|(^|[^[:alnum:]])[Nn][Aa][Mm][Aa][Nn]([^[:alnum:]]|$)|energy-taupe|/Users/[^/]+/|the_complete_story'
 HITS=$(grep -rIl -E "$PAT" "$D/.claude" "$D/memory" "$D/identity" "$D/brain" "$D/CLAUDE.md" "$D/AGENTS.md" "$D/CONTEXT.md" "$D/QUICKSTART.md" 2>/dev/null || true)
 N=$(printf '%s\n' "$HITS" | grep -c . || true)
 echo "  files with residual sensitive tokens: $N"

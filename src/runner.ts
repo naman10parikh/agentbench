@@ -65,6 +65,24 @@ export async function runBenchmark(
     }
   }
 
+  // A failed API call says nothing about the harness: when no task ran, stop with the error instead of a 0 score.
+  const failedCalls = results.filter(
+    (r) => r.tokensUsed === 0 && r.output.startsWith("Runner error: "),
+  );
+  if (failedCalls.length > 0) {
+    const summary = `${failedCalls.length} of ${results.length} tasks could not run. First: ${failedCalls[0].output}`;
+    if (failedCalls.length === results.length) {
+      logRun({
+        kind: "benchmark",
+        model: options.model,
+        completed: false,
+        meta: { error: summary, taskCount: results.length },
+      });
+      throw new Error(`No score: ${summary}`);
+    }
+    console.warn(`[runner] They count as not done in the score: ${summary}`);
+  }
+
   // Score across 5 dimensions. The overall score averages the measured ones: a dimension that is not measured yet
   // (efficiency, until a baseline run exists) is left out, not counted as 50.
   const dimensions = scoreResults(results, baselineResults);
