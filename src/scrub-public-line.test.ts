@@ -50,4 +50,11 @@ describe("scrub-public.sh on a home path with no slash behind it", () => {
       "See $PROJECT_ROOT/docs and $HOME/notes.\n",
     );
   });
+
+  it("names a file that holds the path and that it does not rewrite", () => {
+    writeFileSync(join(repo, ".claude", "guard.cjs"), `const home = "${HOME}";\n`);
+    const run = spawnSync("bash", [SCRUB, repo], { cwd: repo, encoding: "utf8" });
+    expect(run.stdout).toContain(".claude/guard.cjs");
+    expect(run.status).toBe(1);
+  });
 });

@@ -4,6 +4,9 @@
 # from .claude/, CLAUDE.md, memory/, identity/, brain/, AGENTS.md. Keeps generic methodology + "Energy" brand.
 # CP103 chairman-approved (2026-05-25). Portable to macOS bash 3.2 (no mapfile).
 set -uo pipefail
+# Read bytes, not characters: in a UTF-8 locale one bad byte (an old Latin-1 note, an emoji cut in half) stops sed for
+# that file and every file after it, and hides its line from grep.
+export LC_ALL=C
 D="${1:?repo-dir required}"
 [ -d "$D" ] || { echo "ERROR: not a dir: $D"; exit 2; }
 echo "=== scrub-public: $D ==="
@@ -37,8 +40,9 @@ echo "  scrub applied."
 echo "=== VERIFY (residual sensitive tokens — want 0) ==="
 echo "  NOT CHECKED: customer names. This script has no list of them. Look for them by hand before publishing."
 # The two names match in any case. The path stays case-sensitive, so an API route such as /users/1/ is not reported.
-PAT='[Cc][Hh][Aa][Ii][Rr][Mm][Aa][Nn]|(^|[^[:alnum:]])[Nn][Aa][Mm][Aa][Nn]([^[:alnum:]]|$)|energy-taupe|/Users/[^/]+/|the_complete_story'
-HITS=$(grep -rIl -E "$PAT" "$D/.claude" "$D/memory" "$D/identity" "$D/brain" "$D/CLAUDE.md" "$D/AGENTS.md" "$D/CONTEXT.md" "$D/QUICKSTART.md" 2>/dev/null || true)
+# A path may end with the name, as in "/Users/name". grep needs -a, or a file with a NUL byte is never searched.
+PAT='[Cc][Hh][Aa][Ii][Rr][Mm][Aa][Nn]|(^|[^[:alnum:]])[Nn][Aa][Mm][Aa][Nn]([^[:alnum:]]|$)|energy-taupe|/Users/([^/]+/|[[:alnum:]._-])|the_complete_story'
+HITS=$(grep -ral -E "$PAT" "$D/.claude" "$D/memory" "$D/identity" "$D/brain" "$D/CLAUDE.md" "$D/AGENTS.md" "$D/CONTEXT.md" "$D/QUICKSTART.md" 2>/dev/null || true)
 N=$(printf '%s\n' "$HITS" | grep -c . || true)
 echo "  files with residual sensitive tokens: $N"
 if [ "$N" != "0" ]; then

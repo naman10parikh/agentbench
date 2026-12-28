@@ -34,7 +34,7 @@ export function estimateCostUsd(
   inputTokens: number,
   outputTokens: number,
 ): number {
-  const price = MODEL_PRICING[model] ?? DEFAULT_PRICING;
+  const price = Object.hasOwn(MODEL_PRICING, model) ? MODEL_PRICING[model] : DEFAULT_PRICING; // "constructor" is no row
   const usd =
     (inputTokens / 1_000_000) * price.in +
     (outputTokens / 1_000_000) * price.out;

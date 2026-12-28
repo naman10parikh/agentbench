@@ -25,7 +25,7 @@ interface CorpusRoot {
 }
 
 /** Glob roots, each paired with a source weight (more authoritative = higher). */
-function corpusRoots(repoRoot: string): CorpusRoot[] {
+function corpusRoots(): CorpusRoot[] {
   return [
     { glob: "memory/**/*.md", weight: 4 }, // long-term memory + learnings
     { glob: "identity/**/*.md", weight: 3 }, // SOUL/BRAND/HEARTBEAT/MEMORY
@@ -35,7 +35,7 @@ function corpusRoots(repoRoot: string): CorpusRoot[] {
     { glob: "AGENTS.md", weight: 2 },
     { glob: "CLAUDE.md", weight: 2 },
     { glob: "CONTEXT.md", weight: 2 },
-  ].map((r) => ({ ...r, glob: join(repoRoot, r.glob) }));
+  ];
 }
 
 export interface IndexedDoc {
@@ -97,13 +97,14 @@ export function buildIndex(repoRoot: string): IndexedDoc[] {
   const seen = new Set<string>();
   const docs: IndexedDoc[] = [];
 
-  for (const root of corpusRoots(repoRoot)) {
+  for (const root of corpusRoots()) {
     const matches = fg.sync(root.glob, {
+      cwd: repoRoot, // never a part of the glob: in "copy (1)" the brackets would be read as a pattern
       onlyFiles: true,
       suppressErrors: true,
       ignore: ["**/.obsidian/**", "**/node_modules/**"],
     });
-    for (const abs of matches) {
+    for (const abs of matches.map((path) => join(repoRoot, path))) {
       if (seen.has(abs)) continue;
       seen.add(abs);
       if (!existsSync(abs)) continue;

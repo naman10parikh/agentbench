@@ -13,7 +13,6 @@
  */
 
 import { statSync } from "node:fs";
-import { createInterface } from "node:readline";
 import { scoreHarness } from "./static-score.js";
 
 // ---------------------------------------------------------------------------
@@ -29,7 +28,7 @@ interface McpRequest {
 
 interface McpResponse {
   jsonrpc: "2.0";
-  id: number | string;
+  id: number | string | null; // null: the line had no id that could be read
   result?: unknown;
   error?: { code: number; message: string; data?: unknown };
 }
@@ -40,7 +39,7 @@ function respond(id: number | string, result: unknown): void {
 }
 
 function respondError(
-  id: number | string,
+  id: number | string | null,
   code: number,
   message: string,
 ): void {
@@ -93,7 +92,13 @@ async function handleRequest(req: McpRequest): Promise<void> {
     const args = (params as { name?: string; arguments?: Record<string, unknown> })?.arguments ?? {};
 
     if (toolName !== "score-a-harness") {
-      respondError(id, -32602, `Unknown tool: ${toolName}`);
+      // JSON.stringify, because an object with its own toString cannot be put in a text and would stop the server.
+      respondError(id, -32602, `Unknown tool: ${JSON.stringify(toolName)}`);
+      return;
+    }
+    // A wrong type would count as not given, and the current folder would be scored instead.
+    if (args.targetPath != null && typeof args.targetPath !== "string") {
+      respondError(id, -32602, "targetPath must be a string");
       return;
     }
 
@@ -132,19 +137,32 @@ async function handleRequest(req: McpRequest): Promise<void> {
 // Main — read JSON-RPC lines from stdin
 // ---------------------------------------------------------------------------
 
-const rl = createInterface({ input: process.stdin, terminal: false });
-
-rl.on("line", (line) => {
+function handleLine(line: string): void {
   const trimmed = line.trim();
   if (!trimmed) return;
   try {
-    const req = JSON.parse(trimmed) as McpRequest;
-    // A notification has no id and never gets a reply. Reading the id here also sends a null line to the catch below.
+    const req = JSON.parse(trimmed) as McpRequest | null;
+    // null, 12, [] and an object without a method are JSON but no request.
+    if (typeof req?.method !== "string") {
+      respondError(null, -32600, "Invalid Request");
+      return;
+    }
+    // A notification has no id and never gets a reply.
     if (req.id === undefined) return;
     void handleRequest(req);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    // Can't recover id without a valid parse, use -1 sentinel
-    respondError(-1, -32700, `Parse error: ${message}`);
+    // The id cannot be read without a valid parse: JSON-RPC then asks for null.
+    respondError(null, -32700, `Parse error: ${message}`);
   }
+}
+
+// Split at the newline only: node:readline also ends a line at U+2028 and U+2029, which JSON allows inside a text.
+let rest = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (chunk: string) => {
+  const lines = (rest + chunk).split("\n");
+  rest = lines.pop() ?? "";
+  lines.forEach(handleLine);
 });
+process.stdin.on("end", () => handleLine(rest));
