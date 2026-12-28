@@ -5,7 +5,7 @@
  */
 import { readFileSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import fg from "fast-glob";
+import { findFiles } from "./find-files.js";
 import { countHooks } from "./harness-detector.js";
 
 // ---------------------------------------------------------------------------
@@ -52,17 +52,8 @@ export async function scoreHarness(targetPath?: string): Promise<HarnessScore> {
     existsSync(join(cwd, ".claude/settings.json")) ||
     existsSync(join(cwd, ".claude/settings.local.json"));
 
-  const skills = await fg("**/*.md", {
-    cwd: join(cwd, ".claude/skills"),
-    onlyFiles: true,
-    suppressErrors: true,
-  });
-
-  const rules = await fg("**/*.md", {
-    cwd: join(cwd, ".claude/rules"),
-    onlyFiles: true,
-    suppressErrors: true,
-  });
+  const skills = findFiles(join(cwd, ".claude/skills"), "**/*.md");
+  const rules = findFiles(join(cwd, ".claude/rules"), "**/*.md");
 
   const hookCount = countHooks(cwd);
 

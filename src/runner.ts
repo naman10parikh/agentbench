@@ -58,7 +58,7 @@ export async function runBenchmark(
     const result = await runSingleTask(task, options);
     results.push(result);
     if (options.verbose) {
-      const status = result.completed ? "PASS" : "FAIL";
+      const status = result.completed === null ? "NOT JUDGED" : result.completed ? "PASS" : "FAIL";
       console.error(
         `  ${status} — ${result.tokensUsed} tokens, ${result.toolsUsed.length} tools, ${result.durationMs}ms`,
       );
@@ -87,13 +87,17 @@ export async function runBenchmark(
   // (efficiency, until a baseline run exists) is left out, not counted as 50.
   const dimensions = scoreResults(results, baselineResults);
   const measured = dimensions.filter((d) => d.score !== null);
-  const overallScore = Math.round(
-    measured.reduce((sum, d) => sum + (d.score ?? 0), 0) / measured.length,
-  );
+  // Without one judged task the tools used would be the whole score, so there is none.
+  const overallScore = results.every((r) => r.completed === null)
+    ? null
+    : Math.round(measured.reduce((sum, d) => sum + (d.score ?? 0), 0) / measured.length);
   const baselineScore = null; // no baseline run is measured yet
 
   // Generate recommendations
-  const recommendations = generateRecommendations(dimensions);
+  const recommendations =
+    overallScore === null
+      ? ["No task was judged, so there is no score. Run it again, or try another --judge-model"]
+      : generateRecommendations(dimensions);
 
   // Observability: roll-up line for the whole benchmark run (token total +
   // overall score), appended on the dispatch path alongside the per-task lines.
@@ -150,7 +154,7 @@ async function runSingleTask(
     const output = extractTextOutput(response);
 
     // Check completion criteria
-    let completed = false;
+    let completed: boolean | null = false;
     const completionSignals = task.scoringRubric.completionCriteria;
     const outputLower = output.toLowerCase();
 
@@ -160,15 +164,18 @@ async function runSingleTask(
     }
 
     // For hard tasks, use LLM-as-judge for better evaluation
-    let qualityScore = 0;
     if (task.difficulty === "hard") {
       // The judge grades the whole reply: the code is in the tool inputs, which the report's output cuts short.
-      qualityScore = await evaluateWithLlm(
+      // When the judge's call fails, the paid reply is still there: the task is not judged, and not thrown away.
+      const score = await evaluateWithLlm(
         task,
         extractTextOutput(response, Infinity),
         options.judgeModel,
-      );
-      completed = qualityScore >= 50;
+      ).catch((err: unknown) => {
+        console.warn(`[runner] The judge of task ${task.id} failed: ${err instanceof Error ? err.message : String(err)}`);
+        return null;
+      });
+      completed = score === null ? null : score >= 50;
     }
 
     // Count errors (tool_use blocks that mention errors)

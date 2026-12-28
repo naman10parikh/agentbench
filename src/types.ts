@@ -29,7 +29,8 @@ export interface ScoringRubric {
 export interface TaskResult {
   taskId: number;
   taskName: string;
-  completed: boolean;
+  /** null when the task was not judged: the judge gave no score that can be read, so the task stays out of the score. */
+  completed: boolean | null;
   tokensUsed: number;
   toolsUsed: string[];
   errorsEncountered: number;
@@ -40,7 +41,7 @@ export interface TaskResult {
 
 export interface DimensionScore {
   name: "completion" | "efficiency" | "toolUse" | "recovery" | "quality";
-  /** Out of maxScore, or null when the dimension is not measured yet (efficiency, until a baseline run exists). */
+  /** Out of maxScore, or null when it is not measured (efficiency, until a baseline run exists; no task was judged). */
   score: number | null;
   maxScore: number;
   details: string;
@@ -53,7 +54,8 @@ export interface BenchmarkReport {
   harnessConfig: HarnessConfig;
   taskResults: TaskResult[];
   dimensions: DimensionScore[];
-  overallScore: number;
+  /** null when no task was judged. */
+  overallScore: number | null;
   /** null until a baseline run is measured. */
   baselineScore: number | null;
   recommendations: string[];

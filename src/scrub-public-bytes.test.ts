@@ -30,6 +30,24 @@ describe("scrub-public.sh on a file that is not clean UTF-8", () => {
     expect(read("b.md")).toBe("tea with the user\n");
   });
 
+  it.each(["Ask Naman first.", "NAMAN", "请问naman吗", "A chairman rule.", ["", "Users", "sam"].join("/"), "energy-taupe.vercel.app"])(
+    "names a UTF-16 file that holds %s",
+    (text) => {
+      const little = Buffer.from(text, "utf16le");
+      for (const bytes of [little, Buffer.from(little).swap16()]) {
+        writeFileSync(join(repo, "memory", "a.txt"), bytes);
+        const run = scrub();
+        expect(run.stdout).toContain("memory/a.txt");
+        expect(run.status).toBe(1);
+      }
+    },
+  );
+
+  it("passes a UTF-16 file that holds nothing private", () => {
+    writeFileSync(join(repo, "memory", "a.md"), Buffer.from("A name, a man and a chair.\n", "utf16le"));
+    expect(scrub().status).toBe(0);
+  });
+
   it("names a file that holds a private word and a NUL byte", () => {
     put("a.md", "\0 NAMAN\n");
     const run = scrub();

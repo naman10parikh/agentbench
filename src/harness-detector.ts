@@ -1,5 +1,5 @@
 import { readFileSync, existsSync } from "node:fs";
-import fg from "fast-glob";
+import { findFiles } from "./find-files.js";
 import type { HarnessConfig } from "./types.js";
 
 export async function detectHarness(
@@ -25,17 +25,8 @@ export async function detectHarness(
     existsSync(`${cwd}/.claude/settings.json`) ||
     existsSync(`${cwd}/.claude/settings.local.json`);
 
-  const skills = await fg("**/*.md", {
-    cwd: `${cwd}/.claude/skills`,
-    onlyFiles: true,
-    suppressErrors: true,
-  });
-
-  const rules = await fg("**/*.md", {
-    cwd: `${cwd}/.claude/rules`,
-    onlyFiles: true,
-    suppressErrors: true,
-  });
+  const skills = findFiles(`${cwd}/.claude/skills`, "**/*.md");
+  const rules = findFiles(`${cwd}/.claude/rules`, "**/*.md");
 
   const hookCount = countHooks(cwd);
 

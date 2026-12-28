@@ -82,6 +82,12 @@ async function handleRequest(req: McpRequest): Promise<void> {
     return;
   }
 
+  // A client asks this to see that the server is still there.
+  if (method === "ping") {
+    respond(id, {});
+    return;
+  }
+
   if (method === "tools/list") {
     respond(id, { tools: TOOLS });
     return;

@@ -21,7 +21,8 @@ efficiency and the baseline as not measured, never as a made-up 50.
 
 - **A low judge score.** The stand-in judge always answers 80, so no test fails if the hard-task rule in `src/runner.ts`
   changes.
-- **API failures.** No test sends an HTTP error or an unreadable judge reply.
+- **API failures.** No golden task sends an HTTP error or an unreadable judge reply. `src/runner-judge.test.ts` and
+  `src/runner-api-failure.test.ts` try both with a stand-in client.
 - **Real agents.** No test checks whether a real model follows `AGENTS.md`. That costs money, so a person must agree first.
 
 To cover one of the first two, add an answer mode to `stub-api.mjs`, picked by the API key, and a golden task with the
