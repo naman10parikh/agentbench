@@ -2,10 +2,10 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { writeReport } from "./reporter.js";
+import { printScorecard, writeReport } from "./reporter.js";
 import type { BenchmarkReport } from "./types.js";
 
-function report(overallScore: number, timestamp: string): BenchmarkReport {
+function report(overallScore: number | null, timestamp: string): BenchmarkReport {
   return {
     version: "1.0.0",
     timestamp,
@@ -48,4 +48,15 @@ describe("writeReport", () => {
     expect(score(before)).toBe(40);
     expect(score(after)).toBe(70);
   });
+});
+
+it("the scorecard names the tasks that were not judged, and shows no number when there is no score", () => {
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  const task = { taskName: "", tokensUsed: 1, toolsUsed: [], errorsEncountered: 0, errorsRecovered: 0, output: "", durationMs: 1 };
+  const taskResults = [3, 6].map((taskId) => ({ ...task, taskId, completed: null }));
+  printScorecard({ ...report(null, "2026-01-02T08:00:00.000Z"), taskResults });
+  const shown = log.mock.calls.join("\n");
+  log.mockRestore();
+  expect(shown).toContain("HARNESS SCORE: none");
+  expect(shown).toContain("not judged   task 3, 6: left out of the score");
 });

@@ -28,9 +28,9 @@ describe("evaluateWithLlm", () => {
     expect(await judge('{"score": 80, "reasoning": "good"}')).toBe(80);
   });
 
-  it("gives 50 for a reply with nothing in it", async () => {
+  it("gives no score for a reply with nothing in it", async () => {
     create.mockResolvedValue({ content: [] });
-    expect(await evaluateWithLlm(task, "agent output", "stand-in-judge")).toBe(50);
+    expect(await evaluateWithLlm(task, "agent output", "stand-in-judge")).toBeNull();
   });
 
   it("reads the score when the text is not the first block", async () => {

@@ -19,7 +19,8 @@
   recovery and quality are heuristics over that reply, and efficiency is not measured (`null`) until a real
   baseline exists.
 - **One reply per task:** one Messages API call with five tool definitions; the tools are never run. The four
-  hard tasks are decided by the LLM judge alone: a score of 50 or more is done (`src/runner.ts`, `src/evaluator.ts`).
+  hard tasks are decided by the LLM judge alone: a score of 50 or more is done, and without a score
+  that can be read the task is not judged and left out (`src/runner.ts`, `src/evaluator.ts`).
 - **Baseline cache:** keyed by `sha256(task_suite_version + model_version)` (`src/cache.ts`), but it holds
   placeholder results today, and the reported baseline score is `null` (not measured).
 

@@ -25,7 +25,11 @@ describe("evaluateWithLlm on a reply that is more than one JSON object", () => {
     expect(await judge('{"score": 10, "reasoning": "the change does not')).toBe(10);
   });
 
-  it("still gives 50 when there is no score", async () => {
-    expect(await judge("I cannot rate this.")).toBe(50);
+  it("gives no score when there is none, when it is outside 0 to 100, or when the number itself may be cut off", async () => {
+    expect(await judge("I cannot rate this.")).toBeNull();
+    expect(await judge('{"score": 850, "reasoning": "good"}')).toBeNull();
+    expect(await judge('{"score": -1, "reasoning": "bad"}')).toBeNull();
+    expect(await judge('{"score": 8')).toBeNull(); // the start of 85
+    expect(await judge('{"score": 8}')).toBe(8);
   });
 });

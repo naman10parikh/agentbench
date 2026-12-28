@@ -47,7 +47,7 @@ are never run: only the first reply is read.
 
 | Dimension | How it is computed |
 | --- | --- |
-| Completion | share of tasks done. A task is done when the reply calls a tool and the reply, with one `[tool: name(input)]` line per call, is longer than 50 characters. The 4 hard tasks skip that rule: only an LLM judge score of 50 or more counts, even with no tool call. |
+| Completion | share of tasks done. A task is done when the reply calls a tool and the reply, with one `[tool: name(input)]` line per call, is longer than 50 characters. The 4 hard tasks skip that rule: only an LLM judge score of 50 or more counts, even with no tool call. A task that was not judged is left out. |
 | Efficiency | baseline tokens divided by your tokens. No baseline run exists yet, so the report shows it as not measured (`score: null`). |
 | Tool use | 15 points per distinct tool called across all tasks, up to 100. |
 | Recovery | of the replies that mention "error", "failed" or "exception", the share of tasks done; 50 when none do. |
@@ -57,9 +57,10 @@ The overall score is the average of the measured dimensions, four today. The rep
 until a baseline run is measured.
 
 A failed API call is recorded as a task that is not done, with a warning in the terminal. When every task fails that way
-(a bad key, a wrong model, no network), the run stops with the error and exit code 1 and prints no score. An unreadable
-judge reply counts as 50, which passes the hard task. Before you report a number, look for `Runner error:` in each
-task's `output` and for `Failed to parse LLM judge response` in the terminal.
+(a bad key, a wrong model, no network), the run stops with the error and exit code 1 and prints no score. When the
+judge's reply holds no score from 0 to 100, or its call fails, the task is not judged: `completed` is `null`, the
+scorecard names the task, and it stays out of completion, recovery and quality. When no task was judged, there is no
+overall score. Before you report a number, look for `Runner error:` in each task's `output` and for tasks that were not judged.
 
 ## Build & test (keep these green)
 

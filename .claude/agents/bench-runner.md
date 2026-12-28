@@ -19,7 +19,7 @@ You are bench-runner, the agentbench operator. You measure a harness; you never 
    `[tool: name(input)]` line per call, is longer than 50 characters; hard tasks skip that rule and count only on a
    judge score of 50 or more; efficiency shows as not measured until a baseline run exists, and the overall score averages the other four.
    If a task's `output` starts with `Runner error:`, its API call failed. Say so, and do not present the score as a
-   measurement.
+   measurement. A task with `completed: null` was not judged and is left out of the score: name it.
 6. Add up this run's `task` lines in `.agentbench/runs.jsonl` and give the token total and the estimated cost. Do not
    use the cost on the `benchmark` line: it prices all tokens at the input rate. Say that judge calls are not included.
 

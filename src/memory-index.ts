@@ -13,7 +13,7 @@
 
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import fg from "fast-glob";
+import { findFiles } from "./find-files.js";
 
 // ---------------------------------------------------------------------------
 // Corpus discovery — the folders that make up agentbench's "brain"
@@ -98,12 +98,8 @@ export function buildIndex(repoRoot: string): IndexedDoc[] {
   const docs: IndexedDoc[] = [];
 
   for (const root of corpusRoots()) {
-    const matches = fg.sync(root.glob, {
-      cwd: repoRoot, // never a part of the glob: in "copy (1)" the brackets would be read as a pattern
-      onlyFiles: true,
-      suppressErrors: true,
-      ignore: ["**/.obsidian/**", "**/node_modules/**"],
-    });
+    // The folder is never a part of the glob: in "copy (1)" the brackets would be read as a pattern.
+    const matches = findFiles(repoRoot, root.glob, ["**/.obsidian/**", "**/node_modules/**"]);
     for (const abs of matches.map((path) => join(repoRoot, path))) {
       if (seen.has(abs)) continue;
       seen.add(abs);

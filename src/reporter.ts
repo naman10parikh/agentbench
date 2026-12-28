@@ -5,33 +5,41 @@ import boxen from "boxen";
 import type { BenchmarkReport } from "./types.js";
 
 export function printScorecard(report: BenchmarkReport): void {
+  const overall = report.overallScore;
   const scoreColor =
-    report.overallScore >= 70
-      ? chalk.green
-      : report.overallScore >= 40
-        ? chalk.yellow
-        : chalk.red;
+    overall === null
+      ? chalk.dim
+      : overall >= 70
+        ? chalk.green
+        : overall >= 40
+          ? chalk.yellow
+          : chalk.red;
 
   const lines: string[] = [
-    scoreColor.bold(`  HARNESS SCORE: ${report.overallScore} / 100`),
+    scoreColor.bold(`  HARNESS SCORE: ${overall === null ? "none" : `${overall} / 100`}`),
     "",
   ];
 
   for (const dim of report.dimensions) {
     const label = dim.name.padEnd(12);
     if (dim.score === null) {
-      lines.push(`  ${label} ${chalk.dim("not measured yet")}`);
+      lines.push(`  ${label} ${chalk.dim(dim.name === "efficiency" ? "not measured yet" : "not measured")}`);
       continue;
     }
     const bar = buildProgressBar(dim.score, 10);
     lines.push(`  ${label} ${bar}  ${dim.score}%`);
   }
 
+  const notJudged = report.taskResults.filter((r) => r.completed === null);
+  if (notJudged.length > 0) {
+    lines.push(`  not judged   task ${notJudged.map((r) => r.taskId).join(", ")}: left out of the score`);
+  }
+
   lines.push("");
-  if (report.baselineScore === null) {
+  if (report.baselineScore === null || overall === null) {
     lines.push(`  vs. baseline: ${chalk.dim("not measured yet")}`);
   } else {
-    const delta = report.overallScore - report.baselineScore;
+    const delta = overall - report.baselineScore;
     const deltaStr =
       delta >= 0 ? chalk.green(`+${delta}`) : chalk.red(`${delta}`);
     lines.push(`  vs. baseline: ${deltaStr} points`);

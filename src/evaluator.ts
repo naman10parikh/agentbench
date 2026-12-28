@@ -4,11 +4,12 @@ import type { TaskDefinition } from "./types.js";
 /** The judge's default model. Override with `--judge-model` or AGENTBENCH_JUDGE_MODEL. */
 export const DEFAULT_JUDGE_MODEL = "claude-haiku-4-5-20251001";
 
+/** The judge's score from 0 to 100, or null when its reply holds none that can be read: the task is then not judged. */
 export async function evaluateWithLlm(
   task: TaskDefinition,
   agentOutput: string,
   judgeModel: string = process.env.AGENTBENCH_JUDGE_MODEL || DEFAULT_JUDGE_MODEL,
-): Promise<number> {
+): Promise<number | null> {
   const client = new Anthropic();
 
   const prompt = `You are evaluating the output of an AI coding agent.
@@ -40,9 +41,10 @@ Respond with ONLY a JSON object:
   const text = response.content.map((block) => (block.type === "text" ? block.text : "")).join("");
 
   // The judge may add a code fence, a sentence with braces, or be cut off mid-reasoning: read only the score.
-  const match = text.match(/"score"\s*:\s*"?(-?\d+(?:\.\d+)?)/);
-  if (match) return Number(match[1]);
+  // A number at the very end may be cut off itself (8 of 85), so something has to follow it.
+  const score = Number(text.match(/"score"\s*:\s*"?(-?\d+(?:\.\d+)?)(?=[^\d.])/)?.[1] ?? NaN);
+  if (score >= 0 && score <= 100) return score;
 
   console.warn(`[evaluator] Failed to parse LLM judge response: ${text}`);
-  return 50; // Default to middle score on parse failure
+  return null;
 }

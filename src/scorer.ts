@@ -4,16 +4,24 @@ export function scoreResults(
   results: TaskResult[],
   baseline: TaskResult[],
 ): DimensionScore[] {
+  // Nobody knows whether a task that was not judged is done, so it stays out of every share of tasks done.
+  const judged = results.filter((r) => r.completed !== null);
+  const notJudged = (name: DimensionScore["name"]): DimensionScore => ({
+    name,
+    score: null,
+    maxScore: 100,
+    details: "Not measured: no task was judged",
+  });
   return [
-    scoreCompletion(results),
+    judged.length > 0 ? scoreCompletion(judged, results.length - judged.length) : notJudged("completion"),
     scoreEfficiency(results, baseline),
     scoreToolUse(results),
-    scoreRecovery(results),
-    scoreQuality(results),
+    judged.length > 0 ? scoreRecovery(judged) : notJudged("recovery"),
+    judged.length > 0 ? scoreQuality(judged) : notJudged("quality"),
   ];
 }
 
-function scoreCompletion(results: TaskResult[]): DimensionScore {
+function scoreCompletion(results: TaskResult[], notJudged: number): DimensionScore {
   const completed = results.filter((r) => r.completed).length;
   const score = Math.round((completed / results.length) * 100);
 
@@ -21,7 +29,7 @@ function scoreCompletion(results: TaskResult[]): DimensionScore {
     name: "completion",
     score,
     maxScore: 100,
-    details: `${completed}/${results.length} tasks completed successfully`,
+    details: `${completed}/${results.length} tasks completed successfully${notJudged > 0 ? `, ${notJudged} not judged` : ""}`,
   };
 }
 

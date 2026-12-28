@@ -51,7 +51,8 @@ export interface RunEvent {
   inputTokens?: number;
   outputTokens?: number;
   toolsUsed?: string[];
-  completed?: boolean;
+  /** null: the task was not judged. */
+  completed?: boolean | null;
   durationMs?: number;
   /** Free-form extra fields (e.g. overallScore for a benchmark summary). */
   meta?: Record<string, unknown>;
