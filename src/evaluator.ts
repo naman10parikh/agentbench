@@ -36,8 +36,8 @@ Respond with ONLY a JSON object:
     messages: [{ role: "user", content: prompt }],
   });
 
-  const text =
-    response.content[0].type === "text" ? response.content[0].text : "";
+  // A reply can hold no block at all, or start with one that is not text.
+  const text = response.content.map((block) => (block.type === "text" ? block.text : "")).join("");
 
   // The judge may add a code fence, a sentence with braces, or be cut off mid-reasoning: read only the score.
   const match = text.match(/"score"\s*:\s*"?(-?\d+(?:\.\d+)?)/);

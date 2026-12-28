@@ -27,4 +27,15 @@ describe("evaluateWithLlm", () => {
   it("still reads a bare JSON reply", async () => {
     expect(await judge('{"score": 80, "reasoning": "good"}')).toBe(80);
   });
+
+  it("gives 50 for a reply with nothing in it", async () => {
+    create.mockResolvedValue({ content: [] });
+    expect(await evaluateWithLlm(task, "agent output", "stand-in-judge")).toBe(50);
+  });
+
+  it("reads the score when the text is not the first block", async () => {
+    const answer = { type: "text", text: '{"score": 20}' };
+    create.mockResolvedValue({ content: [{ type: "thinking", thinking: "" }, answer] });
+    expect(await evaluateWithLlm(task, "agent output", "stand-in-judge")).toBe(20);
+  });
 });
