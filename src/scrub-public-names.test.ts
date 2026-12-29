@@ -52,7 +52,8 @@ describe("scrub-public.sh on names", () => {
     expect(run.stdout).toContain("nothing was checked");
     expect(run.status).toBe(1);
 
-    mkdirSync(join(repo, "memory"));
+    mkdirSync(join(repo, "memory")); // an empty folder is no file either
+    expect(spawnSync("bash", [SCRUB, repo], { cwd: repo, encoding: "utf8" }).status).toBe(1);
     writeFileSync(join(repo, "memory", "a.md"), "Ask Naman first.\n");
     chmodSync(join(repo, "memory", "a.md"), 0);
     // An administrator can read every file, so there the check finds the name itself.

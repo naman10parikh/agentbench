@@ -52,7 +52,8 @@ CHECK=() # what this folder has of the folders and files that the script cleans
 for p in .claude memory identity brain CLAUDE.md AGENTS.md CONTEXT.md QUICKSTART.md; do
   if [ -e "$p" ] || [ -L "$p" ]; then CHECK+=("$p"); fi
 done
-if [ ${#CHECK[@]} -eq 0 ]; then
+# an empty memory/ is no file either
+if [ ${#CHECK[@]} -eq 0 ] || [ -z "$(find -H "${CHECK[@]}" ! -type d -print 2>&1 | head -n 1)" ]; then
   echo "=== scrub-public FAILED: nothing was checked, because $D has none of the files that this script cleans ==="
   exit 1
 fi
