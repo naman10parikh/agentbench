@@ -13,9 +13,11 @@ Every agent reads this before acting. "If it is recorded, it happened to the AI.
 
 agentbench is **"Lighthouse for AI coding harnesses"**: a TypeScript CLI (`npx agentbench`) that
 benchmarks a Claude Code setup and returns a score out of 100. Its core thesis is that the
-*harness* — the `CLAUDE.md`, skills, hooks, and rules wrapped around a model — is what actually
-moves agent performance, so the benchmark holds the model constant and measures the scaffold:
-same model, different harness, 42% vs 78%.
+*harness* — the `CLAUDE.md`, skills, hooks, and rules wrapped around a model — changes what an
+agent finishes and what it costs, so the benchmark holds the model constant and measures the scaffold.
+On one research test GPT-5.4 scored 51.3% in one harness and 94.9% in another
+([arXiv 2606.26158](https://arxiv.org/abs/2606.26158)). The older pair, 42% vs 78%, shrank to 82.1% vs 89.7% when its test
+was corrected, so do not quote it.
 
 It works by detecting a target harness (`src/harness-detector.ts`), then sending the 10 tasks in `tasks/index.ts` to the
 Messages API, one call per task. The user's real code is never touched, and the model's tool calls are never run. The
