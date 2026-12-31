@@ -75,8 +75,11 @@ pnpm dev score .    # run one CLI command from source. Never run bare `pnpm dev`
 
 - `pnpm eval` tests `dist/` and builds only when `dist/` is missing. Run `pnpm build` first, or you test old code.
 - `pnpm eval` needs `python3` and `bash`.
-- Of the product code, `pnpm test` covers only `src/scorer.ts` (vitest also runs `src/session-start-hook.test.ts`, which checks the Claude Code session hook, and the reference test in `tasks/05-write-tests/expected/`), and the stand-in judge always answers 80. So neither command proves a change
-  to the hard-task rule or to API error handling: add a test for it (see `eval/README.md`).
+- `pnpm test` runs the unit tests in `src/*.test.ts`: the static score, the runner, the judge of hard tasks, failed API
+  calls, the reports, the MCP server and the session hook. In `pnpm eval` the stand-in judge always answers 80 and no
+  call fails, so a change to the hard-task rule or to API error handling shows only in `src/runner-judge.test.ts` and
+  `src/runner-api-failure.test.ts`. The judge test tries marks of 90 and 10: a small move of the pass mark needs a new
+  test (see `eval/README.md`).
 
 Done means `pnpm build && pnpm test && pnpm eval` passes, and you ran the command you changed and read its output.
 Never use the paid benchmark as that check. To run a benchmark change by hand for free, start `node eval/stub-api.mjs`, which prints a port. In a second shell run `ANTHROPIC_BASE_URL=http://127.0.0.1:<port> ANTHROPIC_API_KEY=stub-tool node dist/src/index.js --no-cache --task 7`. CI (`.github/workflows/ci.yml`) runs build, test and eval on every push
