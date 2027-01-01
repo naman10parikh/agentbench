@@ -23,7 +23,7 @@ the replies on five dimensions. Its agent employee is **Lumen** ([identity/SOUL.
 | `agentbench --json` · `--verbose` · `--compare <CLAUDE.md>` · `--no-cache` | report as JSON, show each task, score another CLAUDE.md, skip the cache |
 | `agentbench --model <id>` · `--judge-model <id>` | the two models are settings; or set `AGENTBENCH_MODEL` and `AGENTBENCH_JUDGE_MODEL` |
 | `agentbench sandbox-run --task <n>` | boot an E2B microVM with a task's starting files (needs `E2B_API_KEY`) |
-| `agentbench memory-search "<query>"` | BM25 search over the memory and docs of the folder you run it in |
+| `agentbench memory-search "<query>"` | BM25 search over `memory/`, `identity/`, `brain/` and five root files of the current folder |
 | `agentbench --help` · `agentbench --version` | help and version |
 
 Each task call and sandbox check that finishes, and each whole run, appends a line to `.agentbench/runs.jsonl` in the
@@ -49,7 +49,7 @@ are never run: only the first reply is read.
 | --- | --- |
 | Completion | share of tasks done. A task is done when the reply calls a tool and the reply, with one `[tool: name(input)]` line per call, is longer than 50 characters. The 4 hard tasks skip that rule: only an LLM judge score of 50 or more counts, even with no tool call. A task that was not judged is left out. |
 | Efficiency | baseline tokens divided by your tokens. No baseline run exists yet, so the report shows it as not measured (`score: null`). |
-| Tool use | 15 points per distinct tool called across all tasks, up to 100. |
+| Tool use | 15 points for each of the 5 offered tools that any task calls, so at most 75. |
 | Recovery | of the replies that mention "error", "failed" or "exception", the share of tasks done; 50 when none do. |
 | Quality | the average of the done rate and the share of replies with none of those words. |
 
@@ -68,7 +68,7 @@ overall score. Before you report a number, look for `Runner error:` in each task
 pnpm install
 pnpm build          # tsc → dist/
 pnpm test           # vitest run
-pnpm eval           # surfaces, then the whole CLI against a stand-in API, pass^3 (no paid call)
+pnpm eval           # surfaces, then most of the CLI, not `sandbox-run`, against a stand-in API, pass^3 (no paid call)
 pnpm lint           # tsc --noEmit
 pnpm dev score .    # run one CLI command from source. Never run bare `pnpm dev`: it is the paid benchmark
 ```
@@ -77,9 +77,8 @@ pnpm dev score .    # run one CLI command from source. Never run bare `pnpm dev`
 - `pnpm eval` needs `python3` and `bash`.
 - `pnpm test` runs the unit tests in `src/*.test.ts`: the static score, the runner, the judge of hard tasks, failed API
   calls, the reports, the MCP server and the session hook. In `pnpm eval` the stand-in judge always answers 80 and no
-  call fails, so a change to the hard-task rule or to API error handling shows only in `src/runner-judge.test.ts` and
-  `src/runner-api-failure.test.ts`. The judge test tries marks of 90 and 10: a small move of the pass mark needs a new
-  test (see `eval/README.md`).
+  call fails. A change to the hard-task rule or to API error handling shows only in `pnpm test`: `src/properties.test.ts`, `src/runner-judge.test.ts` and
+  `src/runner-api-failure.test.ts`. `src/properties.test.ts` tries marks of 49 and 50, so it catches a small move of the pass mark.
 
 Done means `pnpm build && pnpm test && pnpm eval` passes, and you ran the command you changed and read its output.
 Never use the paid benchmark as that check. To run a benchmark change by hand for free, start `node eval/stub-api.mjs`, which prints a port. In a second shell run `ANTHROPIC_BASE_URL=http://127.0.0.1:<port> ANTHROPIC_API_KEY=stub-tool node dist/src/index.js --no-cache --task 7`. CI (`.github/workflows/ci.yml`) runs build, test and eval on every push
@@ -88,7 +87,7 @@ to `main` and every pull request to `main`. Pushing a `v*` tag publishes a publi
 
 ## What not to do
 
-- Never let `pnpm eval` or a test call the real API: they run against `eval/stub-api.mjs`.
+- Never let `pnpm eval` or a test call the real API: eval uses `eval/stub-api.mjs`, and `vitest.config.ts` empties the key for unit tests.
 - Never run the paid benchmark for someone without their consent; offer the static score first.
 - Never write a model ID into a file or a script. The only exceptions are the defaults in `src/index.ts` and
   `src/evaluator.ts` and the price table in `src/observability.ts`. A model missing from that table is priced at 3 and
@@ -108,7 +107,7 @@ src/                      # The product — the scorer CLI
   static-score.ts         #   The free static score (used by `agentbench score` and the MCP tool)
   workspace.ts            #   Each task's starting files, written to a temporary folder
   evaluator.ts            #   The LLM judge for the hard tasks
-  scorer.ts               #   Turns task results into 5 dimension scores + overall /100
+  scorer.ts               #   Turns task results into 5 dimension scores (runner.ts averages them)
   reporter.ts             #   Terminal scorecard, JSON output, report file
   observability.ts        #   Append-only run log with tokens and estimated cost (.agentbench/runs.jsonl)
   sandbox.ts              #   E2B microVM boot with a task's starting files
@@ -117,7 +116,7 @@ src/                      # The product — the scorer CLI
   cache.ts                #   Baseline cache (sha256 of task-suite + model version)
   types.ts                #   Shared TaskDefinition / report types
 tasks/index.ts            # The benchmark: the 10 tasks (definitions, prompts, rubrics)
-tasks/NN-<name>/          # Older reference folders (starting state + a solution); the code does not read them
+tasks/NN-<name>/          # Older reference folders (starting state + a solution); only `run.sh` reads them, not the benchmark
 eval/                     # Evals of agentbench itself: surfaces.py, golden.sh, stub-api.mjs, run.sh
 scripts/                  # improve.mjs (one turn of the improvement loop) + inherited maintenance scripts
 skills/ hooks/            # The plugin's skills and hooks
@@ -133,8 +132,8 @@ dist/                     # Build output (tsc, also run by `prepare` on install)
 
 Follow [`skills/add-benchmark-task/SKILL.md`](skills/add-benchmark-task/SKILL.md): add the task to
 `tasks/index.ts`, add its starting files to `TASK_FIXTURES` in `src/workspace.ts`, then run
-`pnpm build && pnpm test && pnpm eval`. The golden eval runs every task against a stand-in API. Do not edit
-`tasks/index.js`: it is an old tracked copy, and the build writes to `dist/tasks/index.js`.
+`pnpm build && pnpm test && pnpm eval`. The golden eval runs every task against a stand-in API. Never add a
+`tasks/index.js`: the unit tests would load it instead of `tasks/index.ts`.
 
 ## Commit grammar (so git snap-back works at 3 granularities)
 
