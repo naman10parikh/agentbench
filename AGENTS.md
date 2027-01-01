@@ -89,7 +89,7 @@ to `main` and every pull request to `main`. Pushing a `v*` tag publishes a publi
 
 - Never let `pnpm eval` or a test call the real API: eval uses `eval/stub-api.mjs`, and `vitest.config.ts` empties the key for unit tests.
 - Never run the paid benchmark for someone without their consent; offer the static score first.
-- Never write a model ID into a file or a script. The only exceptions are the defaults in `src/index.ts` and
+- Never write a model ID into a file or a script. The only exceptions are the defaults in `run.sh`, `src/index.ts` and
   `src/evaluator.ts` and the price table in `src/observability.ts`. A model missing from that table is priced at 3 and
   15 dollars per million input and output tokens. To use another model, pass a flag or set an environment variable.
 - Never claim the benchmark compiles or tests the model's code: it reads one reply per task.
