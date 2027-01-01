@@ -33,3 +33,6 @@ jobs:
 
       - name: Eval (surfaces, the whole CLI against a stand-in API, pass^3)
         run: pnpm eval
+
+      - name: Tests of the guards in .claude/hooks
+        run: node --test .claude/hooks/check-guards.mjs

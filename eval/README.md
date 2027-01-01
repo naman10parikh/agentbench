@@ -20,8 +20,8 @@ efficiency and the baseline as not measured, never as a made-up 50.
 ## What they do not cover
 
 - **A low judge score.** The stand-in judge always answers 80, so no golden task fails if the hard-task rule in
-  `src/runner.ts` changes. `src/runner-judge.test.ts` tries marks of 90 and 10, so a small move of the pass mark, 50,
-  fails no test at all.
+  `src/runner.ts` changes. `src/runner-judge.test.ts` tries marks of 90 and 10, and
+  `src/properties.test.ts` tries 49 and 50, so a small move of the pass mark, 50, fails there.
 - **API failures.** No golden task sends an HTTP error or an unreadable judge reply. `src/runner-judge.test.ts` and
   `src/runner-api-failure.test.ts` try both with a stand-in client.
 - **Real agents.** No test checks whether a real model follows `AGENTS.md`. That costs money, so a person must agree first.
